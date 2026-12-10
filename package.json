@@ -1,0 +1,16 @@
+{
+  "name": "quant-pay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QuantPay — Standalone Merchant & Consumer Pay Portal with Immutable Double-Entry Sandbox Ledger (ADR-011, ADR-031)",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node services/pay-portal/src/index.mjs",
+    "test": "node --test services/pay-portal/tests/pay-portal.test.mjs",
+    "test:pay-portal": "node --test services/pay-portal/tests/pay-portal.test.mjs"
+  }
+}

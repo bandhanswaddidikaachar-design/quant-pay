@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuantPay — Sandbox Merchant Checkout &amp; Reconciliation Portal</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="sandbox-banner" role="status" aria-live="polite">
+    <div class="sandbox-banner-inner">
+      <div class="sandbox-banner-left">
+        <span class="sandbox-pill">SANDBOX MODE</span>
+        <strong>ZERO REAL MONEY</strong>
+        <span class="sandbox-note">Test rails only &middot; Append-only SQLite WAL double-entry ledger &middot; Integer paise arithmetic</span>
+      </div>
+      <div class="regulatory-pills" id="regulatory-pills">
+        <span class="reg-chip locked" id="gate-upi">UPI: LOCKED (451)</span>
+        <span class="reg-chip locked" id="gate-wallet">WALLET: LOCKED (451)</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <div>
+          <div class="brand-name">QuantPay Portal</div>
+          <div class="brand-sub">pay.quantrinity.in &middot; Stage 1 Immutable Sandbox</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="mono-tag" id="ledger-status-tag">Zero-Sum: Checking...</span>
+        <button type="button" class="btn btn-secondary" id="refresh-btn">Refresh State</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="Sandbox ledger metrics">
+      <article class="kpi-card">
+        <div class="kpi-label">Captured Volume (Gross)</div>
+        <div class="kpi-value money" id="kpi-captured">&#8377;0.00</div>
+        <div class="kpi-meta" id="kpi-captured-count">0 intents</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Settled Volume (Gross)</div>
+        <div class="kpi-value money" id="kpi-settled">&#8377;0.00</div>
+        <div class="kpi-meta" id="kpi-settled-count">0 settled</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Double-Entry Invariant</div>
+        <div class="kpi-value money" id="kpi-debits">&#8377;0.00</div>
+        <div class="kpi-meta" id="kpi-invariant">Debits = Credits (0 unbalanced)</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Recon Exception Queue</div>
+        <div class="kpi-value money" id="kpi-exceptions">0</div>
+        <div class="kpi-meta" id="kpi-exceptions-meta">0 open mismatches</div>
+      </article>
+    </section>
+
+    <div id="alert-banner" class="alert-banner" hidden role="alert"></div>
+
+    <div class="two-col">
+      <section class="panel" aria-labelledby="checkout-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="checkout-heading">Merchant Sandbox Checkout</h2>
+            <p class="panel-sub">Creates an immutable Payment Intent (requires Idempotency-Key).</p>
+          </div>
+          <span class="mono-tag">POST /api/v1/payment-intents</span>
+        </div>
+
+        <form id="create-intent-form" class="form-grid">
+          <label class="field">
+            <span>Merchant ID</span>
+            <input type="text" id="merchant-id" value="merch_quantcooks_sbx" required maxlength="128">
+          </label>
+          <label class="field">
+            <span>Customer Reference</span>
+            <input type="text" id="customer-ref" value="cust_demo_001" required maxlength="128">
+          </label>
+          <label class="field">
+            <span>Amount (Paise, integer INR &times; 100)</span>
+            <input type="number" id="amount-paise" value="100000" min="100" step="1" required>
+            <small class="field-hint">Preview: <strong class="money" id="amount-preview">&#8377;1,000.00</strong> (2% fee + 18% GST)</small>
+          </label>
+          <label class="field">
+            <span>Payment Rail</span>
+            <select id="payment-rail">
+              <option value="SANDBOX_CARD">SANDBOX_CARD (Permitted)</option>
+              <option value="SANDBOX_NETBANKING">SANDBOX_NETBANKING (Permitted)</option>
+              <option value="SANDBOX_TEST_RAIL">SANDBOX_TEST_RAIL (Permitted)</option>
+              <option value="UPI">UPI (Locked — 451 Regulatory Gate)</option>
+              <option value="WALLET">WALLET (Locked — 451 Regulatory Gate)</option>
+            </select>
+          </label>
+          <label class="field field-full">
+            <span>Description</span>
+            <input type="text" id="intent-description" value="Sandbox order #1001" maxlength="500">
+          </label>
+          <div class="form-actions field-full">
+            <button type="submit" class="btn btn-primary">Create Sandbox Intent</button>
+            <button type="button" class="btn btn-secondary" id="test-upi-gate-btn">Probe UPI Gate (451)</button>
+            <button type="button" class="btn btn-secondary" id="test-wallet-gate-btn">Probe Wallet Gate (451)</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="recon-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="recon-heading">Settlement Reconciliation Workbench</h2>
+            <p class="panel-sub">Compare internal ledger state against external bank/gateway settlement lines.</p>
+          </div>
+          <span class="mono-tag">POST /api/v1/reconciliations/run</span>
+        </div>
+
+        <div class="recon-toolbar">
+          <button type="button" class="btn btn-secondary" id="load-matching-batch-btn">Load Exact Match Batch</button>
+          <button type="button" class="btn btn-secondary" id="load-mismatch-batch-btn">Seed Mismatch Batch</button>
+          <button type="button" class="btn btn-primary" id="run-recon-btn">Run Reconciliation</button>
+        </div>
+
+        <label class="field">
+          <span>External Gateway Settlement JSON</span>
+          <textarea id="recon-payload" rows="7" spellcheck="false"></textarea>
+        </label>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="intents-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="intents-heading">Payment Intents &amp; State Machine</h2>
+          <p class="panel-sub">PENDING &rarr; AUTHORIZED &rarr; CAPTURED &rarr; SETTLED &middot; REFUNDED / DISPUTED via immutable reversals</p>
+        </div>
+        <span class="mono-tag" id="intents-count">0 intents</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Intent ID</th>
+              <th>Merchant / Rail</th>
+              <th>State</th>
+              <th class="num">Gross</th>
+              <th class="num">Fee + GST</th>
+              <th class="num">Merchant Net</th>
+              <th>Lifecycle Actions</th>
+            </tr>
+          </thead>
+          <tbody id="intents-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" aria-labelledby="exceptions-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="exceptions-heading">Reconciliation Exception Queue</h2>
+            <p class="panel-sub">Typed breaks detected between internal ledger and external settlement files.</p>
+          </div>
+          <span class="mono-tag" id="exceptions-count">0 exceptions</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type / Severity</th>
+                <th>Intent / Ref</th>
+                <th class="num">Internal</th>
+                <th class="num">External</th>
+                <th class="num">Delta</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="exceptions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="ledger-heading">
+        <div class="panel-header">
+          <div>
+            <h2 id="ledger-heading">Immutable Double-Entry Journals</h2>
+            <p class="panel-sub">Every journal strictly enforces SUM(DEBIT) === SUM(CREDIT).</p>
+          </div>
+          <span class="mono-tag" id="journals-count">0 journals</span>
+        </div>
+        <div id="journals-list" class="journals-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

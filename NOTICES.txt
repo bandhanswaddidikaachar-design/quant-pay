@@ -1,0 +1,46 @@
+QuantPay (quantrinitylab/quant-pay) — Third-Party Notices
+==========================================================
+
+Copyright 2026 Quantrinity Labs
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It is built as a standalone repository, strictly outside quant-platform
+(ADR-031), and executes in sandbox mode only with zero real-money movement.
+
+Sandbox Sidecar & Reference Upstreams (Apache-2.0)
+--------------------------------------------------
+1. Juspay Hyperswitch (juspay/hyperswitch)
+   - License: Apache-2.0
+   - Role: Sidecar payment orchestration & test-mode connector reference
+   - Repository: https://github.com/juspay/hyperswitch
+
+2. Kill Bill (killbill/killbill)
+   - License: Apache-2.0
+   - Role: Sidecar subscriptions, usage billing, and invoice engine reference
+   - Repository: https://github.com/killbill/killbill
+
+3. TigerBeetle (tigerbeetle/tigerbeetle)
+   - License: Apache-2.0
+   - Role: Sidecar double-entry balance engine reference
+   - Repository: https://github.com/tigerbeetle/tigerbeetle
+
+Runtime Dependencies (Zero External npm Packages — ADR-011)
+------------------------------------------------------------
+The services/pay-portal service has ZERO runtime npm dependencies and runs
+strictly on Node.js 24 built-in modules:
+  - node:http (HTTP server)                   Node.js — MIT
+  - node:crypto (SHA-256 hashes, UUIDs)       Node.js — MIT
+  - node:sqlite (WAL immutable ledger store)  Node.js — MIT
+  - node:fs, node:path, node:url              Node.js — MIT
+Node.js is Copyright Node.js contributors, licensed under the MIT License:
+https://github.com/nodejs/node/blob/main/LICENSE
+
+Regulatory & Licensing Posture
+------------------------------
+- Software only: use of Hyperswitch, Kill Bill, or TigerBeetle does NOT grant
+  NPCI UPI TPAP approval, RBI Payment Aggregator (PA) authorisation, or RBI
+  Prepaid Payment Instrument (PPI) authorisation.
+- Regulated UPI and Wallet rails are hard-locked behind feature gates
+  (REGULATED_UPI_ENABLED=false, REGULATED_WALLET_ENABLED=false; HTTP 451).
+- Zero AGPL / GPL / SSPL / BSL / RSAL / EUPL code is linked, vendored, or
+  referenced in this repository.

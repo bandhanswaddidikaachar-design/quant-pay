@@ -1,0 +1,16 @@
+{
+  "name": "@quant-pay/pay-portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Node 24 ESM Sandbox Pay Portal, Double-Entry Ledger, and Settlement Reconciliation Engine (ADR-011, ADR-031)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test tests/pay-portal.test.mjs"
+  }
+}

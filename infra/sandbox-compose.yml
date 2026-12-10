@@ -1,0 +1,138 @@
+# QuantPay — Stage 1 Local Sandbox Sidecars
+# ===========================================
+# STRICTLY SANDBOX ONLY — ZERO REAL MONEY MOVEMENT.
+# License Compliance: 100% Permissive OSS (Apache-2.0, PostgreSQL, BSD-3-Clause).
+# ZERO AGPL / GPL / SSPL / RSAL / BSL container images (no Redis >= 7.4, no MinIO,
+# no HashiCorp Vault, no Grafana, no Lago).
+#
+# Services:
+#   - postgres (PostgreSQL License)    : Sandbox state for Hyperswitch & Kill Bill
+#   - valkey (BSD-3-Clause)            : Cache for Hyperswitch (replaces banned Redis >= 7.4)
+#   - tigerbeetle (Apache-2.0)         : Double-entry balance sidecar (small dev cache)
+#   - hyperswitch-router (Apache-2.0)  : Payment orchestration (test keys only)
+#   - killbill (Apache-2.0)            : Subscriptions & GST invoice sidecar (sandbox)
+
+name: quant-pay-sandbox
+
+services:
+  postgres:
+    image: postgres:17.2-alpine
+    container_name: quantpay-sandbox-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: ${QUANTPAY_PG_USER:-quantpay_sandbox}
+      POSTGRES_PASSWORD: ${QUANTPAY_PG_PASSWORD:-sandbox_only_never_prod}
+      POSTGRES_DB: quantpay_sandbox
+      SANDBOX_MODE: "true"
+      ZERO_REAL_MONEY: "true"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - quantpay_sandbox_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${QUANTPAY_PG_USER:-quantpay_sandbox} -d quantpay_sandbox"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quantpay-sandbox
+
+  valkey:
+    image: valkey/valkey:8.0.2-alpine
+    container_name: quantpay-sandbox-valkey
+    restart: unless-stopped
+    mem_limit: 96m
+    command:
+      - valkey-server
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - quantpay-sandbox
+
+  tigerbeetle:
+    image: ghcr.io/tigerbeetle/tigerbeetle:0.16.21
+    container_name: quantpay-sandbox-tigerbeetle
+    restart: unless-stopped
+    mem_limit: 256m
+    security_opt:
+      - seccomp=unconfined
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ ! -f /data/0_0.tigerbeetle ]; then
+          /tigerbeetle format --cluster=0 --replica=0 --replica-count=1 /data/0_0.tigerbeetle
+        fi
+        exec /tigerbeetle start --addresses=0.0.0.0:3001 --cache-grid=64MB /data/0_0.tigerbeetle
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - quantpay_sandbox_tb:/data
+    networks:
+      - quantpay-sandbox
+
+  hyperswitch-router:
+    image: juspay/hyperswitch-router:v1.110.0
+    container_name: quantpay-sandbox-hyperswitch
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      ROUTER__SERVER__HOST: "0.0.0.0"
+      ROUTER__SERVER__PORT: "8080"
+      ROUTER__MASTER_DATABASE__HOST: "postgres"
+      ROUTER__MASTER_DATABASE__PORT: "5432"
+      ROUTER__MASTER_DATABASE__USERNAME: "${QUANTPAY_PG_USER:-quantpay_sandbox}"
+      ROUTER__MASTER_DATABASE__PASSWORD: "${QUANTPAY_PG_PASSWORD:-sandbox_only_never_prod}"
+      ROUTER__MASTER_DATABASE__DBNAME: "quantpay_sandbox"
+      ROUTER__REDIS__HOST: "valkey"
+      ROUTER__REDIS__PORT: "6379"
+      ROUTER__ENV: "sandbox"
+      SANDBOX_MODE: "true"
+      ZERO_REAL_MONEY: "true"
+    ports:
+      - "127.0.0.1:8085:8080"
+    networks:
+      - quantpay-sandbox
+
+  killbill:
+    image: killbill/killbill:0.24.10
+    container_name: quantpay-sandbox-killbill
+    restart: unless-stopped
+    mem_limit: 384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KILLBILL_DAO_URL: "jdbc:postgresql://postgres:5432/quantpay_sandbox"
+      KILLBILL_DAO_USER: "${QUANTPAY_PG_USER:-quantpay_sandbox}"
+      KILLBILL_DAO_PASSWORD: "${QUANTPAY_PG_PASSWORD:-sandbox_only_never_prod}"
+      SANDBOX_MODE: "true"
+      ZERO_REAL_MONEY: "true"
+    ports:
+      - "127.0.0.1:8086:8080"
+    networks:
+      - quantpay-sandbox
+
+networks:
+  quantpay-sandbox:
+    driver: bridge
+
+volumes:
+  quantpay_sandbox_pg:
+  quantpay_sandbox_tb:

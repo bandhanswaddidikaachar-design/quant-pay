@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "quant-pay",
+  "wave": "W1",
+  "role": "QuantPay — Standalone Merchant + Consumer Pay Portal, Sandbox Double-Entry Ledger, Settlement Reconciliation Engine, and India Regulatory Feature Gates (ADR-031)",
+  "domains": [
+    "pay.quantrinity.in"
+  ],
+  "ports": {
+    "pay-portal": 4310
+  },
+  "databases": [
+    "quant_pay_portal"
+  ],
+  "natsPrefix": "quant.pay",
+  "mcpEndpoint": "/mcp",
+  "upstreams": [
+    {
+      "repo": "juspay/hyperswitch",
+      "license": "Apache-2.0",
+      "pattern": "sidecar"
+    },
+    {
+      "repo": "killbill/killbill",
+      "license": "Apache-2.0",
+      "pattern": "sidecar"
+    },
+    {
+      "repo": "tigerbeetle/tigerbeetle",
+      "license": "Apache-2.0",
+      "pattern": "sidecar"
+    }
+  ]
+}
