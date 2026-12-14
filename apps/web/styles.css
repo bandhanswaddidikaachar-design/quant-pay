@@ -20,13 +20,14 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
+  overflow-x: clip;
 }
 
 .money {
@@ -169,11 +170,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 14px;
 }
 
@@ -182,6 +185,8 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .kpi-label {
@@ -226,7 +231,7 @@ body {
 
 .two-col {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
   gap: 18px;
 }
 
@@ -238,6 +243,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-header {
@@ -352,6 +359,8 @@ body {
 
 .table-wrap {
   overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 table {
@@ -504,9 +513,21 @@ td.num {
   padding: 22px 10px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .two-col,
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sandbox-banner,
+  .topbar,
+  .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .btn,
+  .btn-xs,
+  .field input,
+  .field select {
+    min-height: 44px;
   }
 }
